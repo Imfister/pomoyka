@@ -9,139 +9,220 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="description" content="Личная помойка для сохранённых материалов. Все данные остаются на этом устройстве.">
-  <title>Помойка</title>
+  <title data-i18n="Помойка">Помойка</title>
   <link rel="manifest" href="./manifest.webmanifest?v=5">
   <link rel="apple-touch-icon" href="./icon-180.png?v=5">
   <link rel="icon" href="./icon-192.png?v=5" type="image/png">
-  <script src="./app.js?v=13"></script>
-  <link rel="stylesheet" href="./style.css?v=13">
+  <script src="./i18n.js?v=33"></script>
+  <script src="./app.js?v=33"></script>
+  <link rel="stylesheet" href="./style.css?v=33">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.25" width="17" height="4" rx="1.4"/><rect x="5.25" y="8.8" width="13.5" height="11.25" rx="1.7"/><path d="M9 13.1h6"/></svg>
-        <h1>Помойка</h1>
+        <button id="brandHome" class="brand-home" type="button" aria-label="На главный экран" data-i18n-aria-label="На главный экран">
+          <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.25" width="17" height="4" rx="1.4"/><rect x="5.25" y="8.8" width="13.5" height="11.25" rx="1.7"/><path d="M9 13.1h6"/></svg>
+        </button>
+        <h1 data-i18n="Помойка">Помойка</h1>
       </div>
-      <button id="appMenuButton" type="button" class="top-menu-button" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.5 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82A1.65 1.65 0 0 0 3.17 14H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.5-1.08 1.65 1.65 0 0 0-.33-1.82L4.2 7.04a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1.08 1.5 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82A1.65 1.65 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09A1.65 1.65 0 0 0 19.4 15Z"/></svg></button>
+      <button id="appMenuButton" type="button" class="top-menu-button" aria-label="Настройки" data-i18n-aria-label="Настройки" title="Настройки" data-i18n-title="Настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.5 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82A1.65 1.65 0 0 0 3.17 14H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.5-1.08 1.65 1.65 0 0 0-.33-1.82L4.2 7.04a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1.08 1.5 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82A1.65 1.65 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09A1.65 1.65 0 0 0 19.4 15Z"/></svg></button>
     </header>
 
-    <nav class="categories" aria-label="Категории">
+    <nav class="categories" aria-label="Категории" data-i18n-aria-label="Категории">
       <button class="category" data-category="link" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5l4-4M8.5 16.25H7a4.5 4.5 0 0 1 0-9h3M15.5 7.75H17a4.5 4.5 0 0 1 0 9h-3"/></svg>
-        <span>Ссылки</span>
+        <span data-i18n="Ссылки">Ссылки</span>
       </button>
       <button class="category" data-category="image" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.6" r="1.7"/><path d="M4 17l5.1-5 4.2 3.8 2.2-2.1 4.5 4.7"/></svg>
-        <span>Фото</span>
+        <span data-i18n="Фото">Фото</span>
       </button>
       <button class="category" data-category="video" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M3 7l1-4h16l1 4M9 3l-2 4m8-4l-2 4M3 11h18"/></svg>
-        <span>Видео</span>
+        <span data-i18n="Видео">Видео</span>
       </button>
       <button class="category" data-category="text" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14.5 3v5h4.5M8.5 12h7M8.5 16h5"/></svg>
-        <span>Текст</span>
+        <span data-i18n="Текст">Текст</span>
       </button>
-      <button id="categoryMenuButton" class="category-menu-button" type="button" aria-haspopup="dialog">Ещё категории</button>
+      <div id="extraCategories" class="extra-categories hidden">
+        <button class="category" data-category="favorites" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.8 5.9 6.5.8-4.8 4.5 1.3 6.4-5.8-3.2-5.8 3.2 1.3-6.4-4.8-4.5 6.5-.8Z"/></svg>
+          <span data-i18n="Избранное">Избранное</span>
+        </button>
+        <button class="category" data-category="file" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5"/></svg>
+          <span data-i18n="Другие файлы">Другие файлы</span>
+        </button>
+        <button class="category" data-category="trash" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3m3 0-1 14H7L6 6m4 4v6m4-6v6"/></svg>
+          <span data-i18n="Недавно удалённые">Недавно удалённые</span>
+        </button>
+        <button id="addCategoryButton" class="category" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-i18n="Добавить">Добавить</span>
+        </button>
+      </div>
+      <div class="category-toolbar">
+        <button id="categoryMenuButton" class="category-menu-button" type="button" aria-expanded="false" aria-controls="extraCategories">
+          <span data-i18n="Ещё категории">Ещё категории</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <button id="editCategoriesButton" class="category-menu-button hidden" type="button" aria-pressed="false" data-i18n="Изменить">Изменить</button>
+      </div>
     </nav>
-    <button id="otherFilesButton" class="other-files hidden" type="button">Другие файлы <span id="otherCount">0</span></button>
 
-    <section class="list-card" aria-label="Сохранённые записи">
+    <section class="list-card" aria-label="Сохранённые записи" data-i18n-aria-label="Сохранённые записи">
       <div class="list-heading">
         <div class="heading-group">
-          <button type="button" id="backButton" class="icon-button hidden" aria-label="К последним добавлениям">
+          <button type="button" id="backButton" class="icon-button hidden" aria-label="К последним добавлениям" data-i18n-aria-label="К последним добавлениям">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
           </button>
-          <h2 id="listTitle">Последние добавления</h2>
+          <h2 id="listTitle" data-i18n="Последние добавления">Последние добавления</h2>
         </div>
         <div class="heading-actions">
-          <button type="button" id="selectionToggle" class="selection-toggle" aria-pressed="false">Выбор</button>
-          <button type="button" id="clearCategoryButton" class="icon-button hidden" aria-label="Удалить все записи этой категории" title="Очистить категорию">
+          <button type="button" id="selectionToggle" class="selection-toggle" aria-pressed="false" data-i18n="Выбор">Выбор</button>
+          <button type="button" id="clearCategoryButton" class="icon-button hidden" aria-label="Удалить все записи этой категории" data-i18n-aria-label="Удалить все записи этой категории" title="Очистить категорию" data-i18n-title="Очистить категорию">
             <img class="category-trash-icon" src="./trash-swipe.png" alt="" aria-hidden="true">
           </button>
         </div>
       </div>
       <div class="search-wrap" id="searchWrap">
-        <input id="searchInput" type="search" placeholder="Поиск по записям" autocomplete="off" aria-label="Поиск по сохранённому">
+        <input id="searchInput" type="search" placeholder="Поиск по записям" data-i18n-placeholder="Поиск по записям" autocomplete="off" aria-label="Поиск по сохранённому" data-i18n-aria-label="Поиск по сохранённому">
       </div>
-      <div id="entries" class="entries" aria-live="polite"><p class="empty">Загружаем записи…</p></div>
-      <button id="moreButton" type="button" class="more-button hidden">Ещё</button>
+      <div id="trashTools" class="trash-tools hidden">
+        <p data-i18n="Файлы удаляются навсегда через 3 дня после попадания в этот раздел.">Файлы удаляются навсегда через 3 дня после попадания в этот раздел.</p>
+        <div class="trash-actions">
+          <button id="emptyTrashButton" class="selection-toggle danger" type="button" data-i18n="Очистить недавно удалённые">Очистить недавно удалённые</button>
+          <button id="restoreAllButton" class="selection-toggle" type="button" data-i18n="Восстановить всё">Восстановить всё</button>
+        </div>
+      </div>
+      <div id="entries" class="entries" aria-live="polite"><p class="empty" data-i18n="Загружаем записи…">Загружаем записи…</p></div>
+      <button id="moreButton" type="button" class="more-button hidden" data-i18n="Ещё">Ещё</button>
     </section>
 
     <footer class="bottom-actions">
       <form id="quickTextForm" class="quick-text-form" autocomplete="off">
-        <label for="quickText" class="visually-hidden">Текст или ссылка</label>
-        <textarea id="quickText" rows="1" placeholder="Напишите что-нибудь" aria-label="Напишите что-нибудь"></textarea>
-        <button id="quickTextSave" class="quick-text-save" type="submit" disabled aria-label="Сохранить текст или ссылку" title="Сохранить">
+        <label for="quickText" class="visually-hidden" data-i18n="Текст или ссылка">Текст или ссылка</label>
+        <textarea id="quickText" rows="1" placeholder="Напишите что-нибудь" data-i18n-placeholder="Напишите что-нибудь" aria-label="Напишите что-нибудь" data-i18n-aria-label="Напишите что-нибудь"></textarea>
+        <button id="quickTextSave" class="quick-text-save" type="submit" disabled aria-label="Сохранить текст или ссылку" data-i18n-aria-label="Сохранить текст или ссылку" title="Сохранить" data-i18n-title="Сохранить">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19 0-14M5.5 11.5 12 5l6.5 6.5"/></svg>
         </button>
       </form>
       <div class="footer-buttons">
         <button id="attachButton" class="action-button action-secondary" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5 14.6 6a3.25 3.25 0 1 1 4.6 4.6l-9 9a5.3 5.3 0 0 1-7.5-7.5l9-9"/></svg>
-          <span class="action-label">Прикрепить</span>
+          <span class="action-label" data-i18n="Прикрепить">Прикрепить</span>
         </button>
         <button id="clipboardButton" class="action-button action-secondary" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5" width="13" height="16" rx="2"/><path d="M9 5V3h6v2M9 11h6m-6 4h6"/></svg>
-          <span class="action-label">Из буфера</span>
+          <span class="action-label" data-i18n="Из буфера">Из буфера</span>
         </button>
       </div>
       <div id="selectionBar" class="selection-bar hidden" aria-live="polite">
         <span id="selectionCount" class="selection-count">Выбрано: 0</span>
         <div class="selection-buttons">
-          <button id="selectionShare" class="selection-action" type="button" disabled>Поделиться</button>
-          <button id="selectionDelete" class="selection-action selection-delete" type="button" disabled>Удалить</button>
+          <button id="selectionShare" class="selection-action" type="button" disabled data-i18n="Поделиться">Поделиться</button>
+          <button id="selectionDelete" class="selection-action selection-delete" type="button" disabled data-i18n="Удалить">Удалить</button>
         </div>
       </div>
     </footer>
   </div>
 
   <!-- Системный выбор iOS: Медиатека / Снять фото или видео / Файлы. -->
-  <input id="filesInput" class="file-input-accessible" type="file" multiple aria-label="Выбрать файлы для Помойки">
+  <input id="filesInput" class="file-input-accessible" type="file" multiple aria-label="Выбрать файлы для Помойки" data-i18n-aria-label="Выбрать файлы для Помойки">
 
 
   <dialog id="renameDialog" class="sheet"><form id="renameForm" class="dialog-inner">
-    <div class="dialog-header"><h3>Переименовать</h3><button class="close-button" type="button" data-close="renameDialog" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
-    <label class="field-label" for="renameInput">Название записи</label>
+    <div class="dialog-header"><h3 data-i18n="Переименовать">Переименовать</h3><button class="close-button" type="button" data-close="renameDialog" aria-label="Закрыть" data-i18n-aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
+    <label class="field-label" for="renameInput" data-i18n="Название записи">Название записи</label>
     <input id="renameInput" maxlength="160" type="text" required>
-    <button type="submit" class="dialog-primary">Сохранить</button>
+    <button type="submit" class="dialog-primary" data-i18n="Сохранить">Сохранить</button>
   </form></dialog>
 
-  <dialog id="categoryMenu" class="sheet" aria-labelledby="categoryMenuTitle"><div class="dialog-inner">
-    <div class="dialog-header"><h3 id="categoryMenuTitle">Категории</h3><button class="close-button" type="button" data-close="categoryMenu" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
-    <button class="sheet-option" data-category="link" type="button">Ссылки</button>
-    <button class="sheet-option" data-category="image" type="button">Фото</button>
-    <button class="sheet-option" data-category="video" type="button">Видео</button>
-    <button class="sheet-option" data-category="text" type="button">Текст</button>
-    <button class="sheet-option" data-category="file" type="button">Другие файлы</button>
-    <button class="sheet-option" data-category="favorites" type="button">Избранное</button>
-  </div></dialog>
+  <dialog id="createCategory" class="sheet" aria-labelledby="createCategoryTitle"><form id="createCategoryForm" class="dialog-inner">
+    <div class="dialog-header"><h3 id="createCategoryTitle" data-i18n="Новая категория">Новая категория</h3><button class="close-button" type="button" data-close="createCategory" aria-label="Закрыть" data-i18n-aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
+    <label class="field-label" for="categoryName" data-i18n="Название">Название</label>
+    <input id="categoryName" name="title" type="text" maxlength="24" autocomplete="off" required autofocus>
+    <fieldset class="category-icons">
+      <legend class="field-label" data-i18n="Иконка">Иконка</legend>
+      <div id="categoryIcons" class="category-icon-options"></div>
+      <div class="category-icon-custom">
+        <label id="customIconOption" class="custom-icon-option hidden">
+          <input id="customIconChoice" class="visually-hidden" type="radio" name="icon" value="custom" aria-label="Своя иконка" data-i18n-aria-label="Своя иконка">
+          <img id="customIconPreview" alt="">
+        </label>
+        <button id="chooseCategoryIcon" class="choose-category-icon" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-i18n="Загрузить свою иконку">Загрузить свою иконку</span>
+        </button>
+        <input id="categoryIconFile" class="hidden" type="file" accept="image/*">
+      </div>
+      <p id="categoryIconStatus" class="category-icon-status" role="status"></p>
+    </fieldset>
+    <button id="saveCategory" class="dialog-primary" type="submit" data-i18n="Создать">Создать</button>
+    <button class="category-cancel" type="button" data-close="createCategory" data-i18n="Отмена">Отмена</button>
+  </form></dialog>
 
   <dialog id="itemMenu" class="sheet"><div class="dialog-inner">
-    <div class="dialog-header"><div class="item-menu-heading"><h3 id="itemMenuTitle">Запись</h3><p id="itemMenuSize" class="item-menu-size hidden"></p></div><button class="close-button" type="button" data-close="itemMenu" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
-    <button id="menuRename" class="sheet-option" type="button">Переименовать</button>
-    <button id="menuPin" class="sheet-option" type="button">Закрепить</button>
-    <button id="menuCopy" class="sheet-option" type="button">Копировать</button>
-    <button id="menuShare" class="sheet-option" type="button">Поделиться</button>
-    <button id="menuDelete" class="sheet-option danger" type="button">Удалить запись</button>
+    <div class="dialog-header"><div class="item-menu-heading"><h3 id="itemMenuTitle" data-i18n="Запись">Запись</h3><p id="itemMenuSize" class="item-menu-size hidden"></p></div><button class="close-button" type="button" data-close="itemMenu" aria-label="Закрыть" data-i18n-aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
+    <button id="menuRename" class="sheet-option" type="button"><span data-i18n="Переименовать">Переименовать</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 11-11 4 4L8 20H4Zm9-9 4 4m-1-7 1-1 4 4-1 1"/></svg></button>
+    <button id="menuPin" class="sheet-option" type="button"><span data-i18n="Закрепить">Закрепить</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v2h-1v6l3 3v2H7v-2l3-3V5H9zM12 16v5"/><g class="pin-off-mark"><path class="pin-off-cutout" d="M3 3l18 18"/><path d="M3 3l18 18"/></g></svg></button>
+    <button id="menuCopy" class="sheet-option" type="button"><span data-i18n="Копировать">Копировать</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5V4H6a2 2 0 0 0-2 2v10h1"/></svg></button>
+    <button id="menuAddCategory" class="sheet-option" type="button" aria-haspopup="dialog"><span data-i18n="Добавить в категорию">Добавить в категорию</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm9 3v7m-3.5-3.5h7"/></svg></button>
+    <button id="menuMoveCategory" class="sheet-option hidden" type="button" aria-haspopup="dialog"><span data-i18n="Перенести в категорию">Перенести в категорию</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm6 6h7m-3-3 3 3-3 3"/></svg></button>
+    <div class="item-menu-actions">
+      <button id="menuShare" type="button"><span data-i18n="Поделиться">Поделиться</span></button>
+      <button id="menuDelete" class="danger" type="button"><span data-i18n="Удалить запись">Удалить запись</span></button>
+    </div>
   </div></dialog>
 
+  <dialog id="categoryDeleteDialog" class="sheet" aria-labelledby="categoryDeleteTitle" aria-describedby="categoryDeleteNote"><form method="dialog" class="dialog-inner">
+    <div class="dialog-header"><h3 id="categoryDeleteTitle"></h3><button class="close-button" type="button" data-close="categoryDeleteDialog" aria-label="Закрыть" data-i18n-aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
+    <p id="categoryDeleteNote" class="privacy-note" data-i18n="При удалении файлы попадут в «Недавно удалённые».">При удалении файлы попадут в «Недавно удалённые».</p>
+    <div class="item-menu-actions">
+      <button id="removeFromCategoryButton" type="submit" value="remove" data-i18n="Убрать из категории">Убрать из категории</button>
+      <button id="deleteFromCategoryButton" class="danger" type="submit" value="delete" data-i18n="Удалить">Удалить</button>
+    </div>
+  </form></dialog>
+
+  <dialog id="assignCategory" class="sheet" aria-labelledby="assignCategoryTitle"><form id="assignCategoryForm" class="dialog-inner">
+    <div class="dialog-header"><h3 id="assignCategoryTitle"></h3><button class="close-button" type="button" data-close="assignCategory" aria-label="Закрыть" data-i18n-aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
+    <div id="assignSourceField">
+      <label class="field-label" for="assignSource" data-i18n="Из категории">Из категории</label>
+      <select id="assignSource"></select>
+    </div>
+    <div id="assignTargetField">
+      <label class="field-label" for="assignTarget" data-i18n="В категорию">В категорию</label>
+      <select id="assignTarget"></select>
+    </div>
+    <p id="assignCategoryEmpty" class="privacy-note hidden"></p>
+    <button id="assignCategorySave" class="dialog-primary" type="submit"></button>
+  </form></dialog>
+
   <dialog id="appMenu" class="sheet"><div class="dialog-inner">
-    <div class="dialog-header"><h3>Настройки</h3><button class="close-button" type="button" data-close="appMenu" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
-    <p class="privacy-note">Записи хранятся только на этом устройстве.<br>Они не загружаются в GitHub или облако.</p>
-    <button id="themeToggle" class="theme-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="themeLabel">
-      <span id="themeLabel">Светлая тема</span>
-      <span class="theme-track" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M20 15.1A8.3 8.3 0 0 1 8.9 4a8.3 8.3 0 1 0 11.1 11.1Z"/></svg>
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
-      </span>
-    </button>
-    <button id="appDeleteAll" class="sheet-option danger" type="button">Удалить вообще всё</button>
+    <div class="dialog-header"><h3 data-i18n="Настройки">Настройки</h3><button class="close-button" type="button" data-close="appMenu" aria-label="Закрыть" data-i18n-aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
+    <p class="privacy-note"><span data-i18n="Записи хранятся только на этом устройстве.">Записи хранятся только на этом устройстве.</span><br><span data-i18n="Они не загружаются в GitHub или облако.">Они не загружаются в GitHub или облако.</span></p>
+    <div class="settings-row">
+      <span id="themeLabel" data-i18n="Темная/Светлая тема">Темная/Светлая тема</span>
+      <button id="themeToggle" class="settings-track" type="button" role="switch" aria-checked="false" aria-labelledby="themeLabel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.1A8.3 8.3 0 0 1 8.9 4a8.3 8.3 0 1 0 11.1 11.1Z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+      </button>
+    </div>
+    <div class="settings-row">
+      <span id="languageLabel" data-i18n="Язык">Язык</span>
+      <button id="languageToggle" class="settings-track language-track" type="button" role="switch" aria-checked="false" aria-labelledby="languageLabel" aria-describedby="currentLanguage">
+        <span aria-hidden="true">RU</span><span aria-hidden="true">EN</span>
+      </button>
+      <span id="currentLanguage" class="visually-hidden">Выбран русский</span>
+    </div>
+    <button id="appDeleteAll" class="sheet-option danger" type="button" data-i18n="Удалить вообще всё">Удалить вообще всё</button>
   </div></dialog>
 
   <dialog id="viewer" class="viewer"><div class="viewer-shell">
-    <div class="viewer-top"><h3 id="viewerTitle">Просмотр</h3><button class="close-button" type="button" data-close="viewer" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
+    <div class="viewer-top"><h3 id="viewerTitle" data-i18n="Просмотр">Просмотр</h3><button class="close-button" type="button" data-close="viewer" aria-label="Закрыть" data-i18n-aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
     <div id="viewerBody" class="viewer-body"></div>
     <div id="viewerActions" class="viewer-actions"></div>
   </div></dialog>

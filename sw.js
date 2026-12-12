@@ -1,8 +1,8 @@
 'use strict';
 // Кеш содержит только файлы приложения. Записи и вложения остаются в IndexedDB.
-const CACHE = 'pomoyka-static-v13';
-const SHELL = './index.html?v=13';
-const ASSETS = [SHELL, './style.css?v=13', './app.js?v=13', './manifest.webmanifest?v=5', './icon-180.png?v=5', './icon-192.png?v=5', './icon-512.png?v=5', './trash-swipe.png', './copy-icon.png'];
+const CACHE = 'pomoyka-static-v33';
+const SHELL = './index.html?v=33';
+const ASSETS = [SHELL, './style.css?v=33', './app.js?v=33', './i18n.js?v=33', './manifest.webmanifest?v=5', './icon-180.png?v=5', './icon-192.png?v=5', './icon-512.png?v=5', './trash-swipe.png', './copy-icon.png'];
 const scope = new URL('./', self.location.href);
 const index = new URL('./index.html', scope);
 
