@@ -1,20 +1,30 @@
 'use strict';
-// Кешируем только программные файлы, а не личные записи и вложения.
-const CACHE = 'pomoyka-static-v11';
-const ASSETS = ['./', './index.html', './style.css?v=11', './app.js?v=11', './manifest.webmanifest?v=5', './icon-180.png?v=5', './icon-192.png?v=5', './icon-512.png?v=5', './trash-swipe.png', './copy-icon.png'];
+// Кеш содержит только файлы приложения. Записи и вложения остаются в IndexedDB.
+const CACHE = 'pomoyka-static-v12';
+const SHELL = './index.html?v=12';
+const ASSETS = [SHELL, './style.css?v=12', './app.js?v=12', './manifest.webmanifest?v=5', './icon-180.png?v=5', './icon-192.png?v=5', './icon-512.png?v=5', './trash-swipe.png', './copy-icon.png'];
+const scope = new URL('./', self.location.href);
+const index = new URL('./index.html', scope);
+
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  const requests = ASSETS.map(asset => new Request(new URL(asset, scope), {cache:'reload'}));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(requests)));
 });
+
+// Новый worker ждёт закрытия клиентов предыдущей версии.
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('pomoyka-static-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(
+    keys.filter(key => key.startsWith('pomoyka-static-') && key !== CACHE).map(key => caches.delete(key))
+  )));
 });
+
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin || !url.pathname.startsWith(new URL('./', self.location.href).pathname)) return;
-  if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).catch(() => caches.match('./index.html')));
-    return;
-  }
-  event.respondWith(caches.match(event.request).then(found => found || fetch(event.request)));
+  if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+  // HTML и его ресурсы берутся из кеша одной версии.
+  const isShell = event.request.mode === 'navigate' &&
+    (url.pathname === scope.pathname || url.pathname === index.pathname);
+  const key = isShell ? SHELL : event.request;
+  event.respondWith(caches.open(CACHE).then(cache => cache.match(key)).then(found => found || fetch(event.request)));
 });

@@ -26,6 +26,15 @@ let renderCounter = 0;
 let openSwipeRow=null;
 let menuSharePayload=null;
 let menuShareSerial=0;
+let searchTimeout;
+
+const THEME_KEY='pomoyka-theme';
+function applyTheme(light) {
+  document.documentElement.dataset.theme=light?'light':'dark';
+  document.querySelector('meta[name="theme-color"]').content=light?'#f5f5f7':'#090909';
+  $('themeToggle')?.setAttribute('aria-checked',String(light));
+}
+try{applyTheme(localStorage.getItem(THEME_KEY)==='light');}catch{applyTheme(false);}
 
 function newId() {
   return typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -162,6 +171,7 @@ async function refresh() {
   render();
 }
 function render() {
+  clearTimeout(searchTimeout);
   openSwipeRow=null;
   releaseThumbs();
   const serial=++renderCounter;
@@ -204,12 +214,12 @@ function render() {
     });
     const thumb=document.createElement('div');thumb.className='entry-thumb';
     if(entry.type==='image'&&entry.thumbnail instanceof Blob){
-      const img=document.createElement('img');const url=URL.createObjectURL(entry.thumbnail);thumbUrls.push(url);img.src=url;img.alt='';thumb.append(img);
+      const img=document.createElement('img');img.loading='lazy';const url=URL.createObjectURL(entry.thumbnail);thumbUrls.push(url);img.src=url;img.alt='';thumb.append(img);
     } else {
       thumb.append(svgFor(entry.type));
       // Вложение ранней версии без миниатюры — всё равно показываем само фото.
       if(entry.type==='image') readBlob(entry.id).then(blob=>{
-        if(blob&&serial===renderCounter&&thumb.isConnected){const url=URL.createObjectURL(blob);thumbUrls.push(url);const img=document.createElement('img');img.src=url;img.alt='';thumb.replaceChildren(img);}
+        if(blob&&serial===renderCounter&&thumb.isConnected){const url=URL.createObjectURL(blob);thumbUrls.push(url);const img=document.createElement('img');img.loading='lazy';img.src=url;img.alt='';thumb.replaceChildren(img);}
       }).catch(()=>{});
     }
     const info=document.createElement('div');info.className='entry-info';
@@ -357,12 +367,17 @@ function normalizedLink(value) {
 function detectTextType(value) {
   return normalizedLink(value)?'link':'text';
 }
-async function saveText(value,title='') {
+async function storeText(value) {
   const text=value.trim();
-  if(!text){showToast('Пустую запись сохранять нечего.');return false;}
   const type=detectTextType(text);
-  await saveRecord({id:newId(),created:Date.now(),type,title:title.trim(),text,originalName:'',mime:'',size:0,thumbnail:null});
-  await refresh();showToast(type==='link'?'Ссылка сохранена':'Текст сохранён');return true;
+  await saveRecord({id:newId(),created:Date.now(),type,title:'',text,originalName:'',mime:'',size:0,thumbnail:null});
+  return type;
+}
+
+async function saveText(value) {
+  const type=await storeText(value);
+  await refresh();
+  showToast(type==='link'?'Ссылка сохранена':'Текст сохранён');
 }
 function classifyFile(file) {
   const mime=(file.type||'').toLocaleLowerCase();
@@ -378,7 +393,7 @@ function imageThumbnail(blob) {
     image.onload=()=>{
       try {
         const w=image.naturalWidth,h=image.naturalHeight;
-        if(!w||!h){resolve(null);return;}
+        if(!w||!h){URL.revokeObjectURL(url);resolve(null);return;}
         const scale=Math.min(1,400/Math.max(w,h));
         const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
         canvas.getContext('2d',{alpha:false}).drawImage(image,0,0,canvas.width,canvas.height);
@@ -389,21 +404,24 @@ function imageThumbnail(blob) {
     image.src=url;
   });
 }
-async function saveFiles(fileList) {
-  const files=Array.from(fileList||[]);if(!files.length)return;
-  let saved=0;
+async function storeFile(file,created=Date.now()) {
+  const type=classifyFile(file);
+  const thumbnail=type==='image'&&file.size?await imageThumbnail(file):null;
+  const entry={id:newId(),created,type,title:'',text:'',originalName:file.name||'Без названия',mime:file.type||'',size:file.size,thumbnail};
+  await saveRecord(entry,file);
+}
+
+async function saveFiles(files) {
+  let saved=0,lastError;
   for(const [index,file] of files.entries()){
-    if(!file||!file.size){continue;}
-    const type=classifyFile(file);
-    try{
-      const thumbnail=type==='image'?await imageThumbnail(file):null;
-      const entry={id:newId(),created:Date.now()+index,type,title:'',text:'',originalName:file.name||'Без названия',mime:file.type||'',size:file.size,thumbnail};
-      await saveRecord(entry,file);saved++;
-    }catch(error){console.error('Ошибка сохранения файла:',error);showToast(getErrorMessage(error));}
+    try{await storeFile(file,Date.now()+index);saved++;}
+    catch(error){lastError=error;console.error('Ошибка сохранения файла:',error);}
   }
+  if(!files.length)return;
+  if(!saved){showToast(getErrorMessage(lastError));return;}
   await refresh();
-  if(saved)showToast(saved===1?'Файл сохранён':`Сохранено файлов: ${saved}`);
-  if(saved<files.length&&!saved)showToast('Не получилось сохранить файлы.');
+  if(saved<files.length)showToast('Сохранено файлов: '+saved+' из '+files.length);
+  else showToast(saved===1?'Файл сохранён':'Сохранено файлов: '+saved);
 }
 
 // Передача файлов наружу происходит ТОЛЬКО по нажатию пользователя через меню iOS.
@@ -418,7 +436,10 @@ function recordIsAudio(record) {
   return Boolean(record && (inferFileMime(record).startsWith('audio/') || /\.(mp3|m4a|aac|wav|flac|ogg)$/i.test(record.originalName||'')));
 }
 function shareablePayload(record, blob) {
-  if (record.type==='link') return {url:normalizedLink(recordText(record))||recordText(record)};
+  if (record.type==='link') {
+    const url=normalizedLink(recordText(record));
+    return url?{url}:{text:recordText(record)};
+  }
   if (record.type==='text' && recordText(record)) return {text:recordText(record)};
   if (!(blob instanceof Blob)) return null;
   const filename=record.originalName||'Сохранённый файл';
@@ -449,7 +470,7 @@ function openItemMenu(id) {
   state.currentId=id;
   $('itemMenuTitle').textContent=recordName(entry);
   const sizeLabel=$('itemMenuSize');
-  const hasAttachment=Number(entry.size)>0;
+  const hasAttachment=Boolean(entry.originalName)||Number(entry.size)>0;
   sizeLabel.textContent=hasAttachment?formatBytes(Number(entry.size)):'';
   sizeLabel.classList.toggle('hidden',!hasAttachment);
   $('menuCopy').classList.toggle('hidden',!canCopyRecord(entry));
@@ -491,7 +512,13 @@ async function openViewer(id) {
   const body=$('viewerBody'),buttons=$('viewerActions');body.replaceChildren();buttons.replaceChildren();
   let sharePayload=null;
   if(record.type==='link'){
-    const anchor=document.createElement('a');anchor.textContent=recordText(record);anchor.href=normalizedLink(recordText(record))||recordText(record);anchor.rel='noopener noreferrer';anchor.target='_blank';body.append(anchor);
+    const address=recordText(record);
+    const url=normalizedLink(address);
+    if(url){
+      const anchor=document.createElement('a');anchor.textContent=address;anchor.href=url;anchor.rel='noopener noreferrer';anchor.target='_blank';body.append(anchor);
+    }else{
+      body.textContent=address;
+    }
     sharePayload=shareablePayload(record,null);
   }else if(record.type==='text'&&recordText(record)){
     const content=document.createElement('div');content.className='text-preview';content.textContent=recordText(record);body.append(content);
@@ -711,9 +738,10 @@ function fileFromClipboardBlob(blob,mime,index){
   return new File([blob],`Из буфера${index?'-'+(index+1):''}.${ext}`,{type});
 }
 function embeddedImageFromHTML(markup,index){
-  const html=new DOMParser().parseFromString(markup,'text/html');
+  const html=document.createElement('template');
+  html.innerHTML=markup;
   // Только встроенные data: картинки: без сетевых обращений и загрузки чужих URLs.
-  const elements=html.querySelectorAll('img[src^="data:image/"]');
+  const elements=html.content.querySelectorAll('img[src^="data:image/"]');
   for(const image of elements){
     const src=image.getAttribute('src')||'';
     if(src.length>40_000_000)continue;
@@ -736,13 +764,10 @@ async function importClipboard(){
     if(typeof clipboard.read==='function'){
       const items=await clipboard.read();
       if(!items.length){showToast('Пустой буфер');return;}
-      const files=[], texts=[];
-      let encounteredData=false;
-      let unsupported=false;
+      const materials=[];
+      let unreadable=0;
       for(const [index,item] of items.entries()){
         const types=Array.from(item.types||[]);
-        if(!types.length){unsupported=true;continue;}
-        encounteredData=true;
         // Важно: сначала фактическая картинка, потом текст/HTML. Safari может
         // отдавать одну фотографию одновременно в нескольких представлениях.
         const binaryTypes=types.filter(clipboardBinaryMime)
@@ -751,10 +776,10 @@ async function importClipboard(){
         for(const mime of binaryTypes){
           try{
             const blob=await item.getType(mime);
-            if(!(blob instanceof Blob)||blob.size===0){unsupported=true;continue;}
-            files.push(fileFromClipboardBlob(blob,mime,index));
+            if(!(blob instanceof Blob)||!blob.size)continue;
+            materials.push(fileFromClipboardBlob(blob,mime,index));
             handled=true;break;
-          }catch(error){unsupported=true;console.info('Clipboard binary:',mime,error?.name);}
+          }catch(error){console.info('Clipboard binary:',mime,error?.name);}
         }
         if(handled)continue;
         // Если WebKit не открыл бинарный формат, проверяем встроенное изображение
@@ -763,26 +788,45 @@ async function importClipboard(){
           try{
             const html=await (await item.getType('text/html')).text();
             const embedded=embeddedImageFromHTML(html,index);
-            if(embedded){files.push(embedded);continue;}
-          }catch(error){unsupported=true;console.info('Clipboard HTML:',error?.name);}
+            if(embedded){materials.push(embedded);continue;}
+          }catch(error){console.info('Clipboard HTML:',error?.name);}
         }
         for(const mime of ['text/plain','text/uri-list','text/html']){
           if(!types.includes(mime))continue;
           try{
             let value=await (await item.getType(mime)).text();
             if(mime==='text/html'){
-              const html=new DOMParser().parseFromString(value,'text/html');
-              value=html.body?.textContent||html.querySelector('a[href]')?.getAttribute('href')||'';
+              const html=document.createElement('template');
+              html.innerHTML=value;
+              value=html.content.textContent.trim()||html.content.querySelector('a[href]')?.getAttribute('href')||'';
             }
-            if(value.trim()){texts.push(value);handled=true;break;}
-          }catch(error){unsupported=true;console.info('Clipboard text:',mime,error?.name);}
+            if(mime==='text/uri-list'){
+              const urls=value.split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'));
+              if(urls.length&&urls.every(normalizedLink)){
+                materials.push(...urls);handled=true;break;
+              }
+              value='';
+            }
+            if(value.trim()){materials.push(value);handled=true;break;}
+          }catch(error){console.info('Clipboard text:',mime,error?.name);}
         }
-        if(!handled)unsupported=true;
+        if(!handled)unreadable++;
       }
-      if(files.length){await saveFiles(files);return;}
-      if(texts.length){await saveText(texts.join('\n'));return;}
-      // Если Safari сообщил о форматах, но не отдал данные — это НЕ пустой буфер.
-      showToast(unsupported||encounteredData?'Формат буфера не поддерживается':'Пустой буфер');
+      if(!materials.length){showToast('Формат буфера не поддерживается');return;}
+      let saved=0,lastType,lastError;
+      for(const material of materials){
+        try{
+          if(typeof material==='string')lastType=await storeText(material);
+          else{await storeFile(material);lastType='file';}
+          saved++;
+        }catch(error){lastError=error;console.error('Ошибка импорта из буфера:',error);}
+      }
+      if(!saved){showToast(getErrorMessage(lastError));return;}
+      await refresh();
+      const total=materials.length+unreadable;
+      if(saved<total)showToast('Сохранено из буфера: '+saved+' из '+total);
+      else if(saved>1)showToast('Сохранено из буфера: '+saved);
+      else showToast({link:'Ссылка сохранена',text:'Текст сохранён',file:'Файл сохранён'}[lastType]);
       return;
     }
     if(typeof clipboard.readText==='function'){
@@ -792,8 +836,8 @@ async function importClipboard(){
     }
     showToast('Формат буфера не поддерживается');
   }catch(error){
-    // Закрыл пользователь плашку Paste — не выдаём ложное сообщение о пустоте.
-    if(error?.name==='NotAllowedError'||error?.name==='AbortError')return;
+    if(error?.name==='AbortError')return;
+    if(error?.name==='NotAllowedError'){showToast('Нет доступа к буферу');return;}
     if(error?.name==='NotFoundError'){showToast('Формат буфера не поддерживается');return;}
     console.info('Clipboard read:',error?.name);
     showToast('Не удалось прочитать буфер');
@@ -804,7 +848,10 @@ function bindEvents(){
   $('otherFilesButton').addEventListener('click',()=>setMode('file'));
   $('backButton').addEventListener('click',()=>setMode('home'));
   $('moreButton').addEventListener('click',()=>setMode('all'));
-  $('searchInput').addEventListener('input',render);
+  $('searchInput').addEventListener('input',()=>{
+    clearTimeout(searchTimeout);
+    searchTimeout=setTimeout(render,120);
+  });
   $('clearCategoryButton').addEventListener('click',deleteCategory);
   $('selectionToggle').addEventListener('click',toggleSelectionMode);
   $('selectionShare').addEventListener('click',()=>{
@@ -813,6 +860,14 @@ function bindEvents(){
     else showToast('Файлы ещё подготавливаются');
   });
   $('selectionDelete').addEventListener('click',deleteSelected);
+  const themeToggle=$('themeToggle');
+  themeToggle.setAttribute('aria-checked',String(document.documentElement.dataset.theme==='light'));
+  themeToggle.addEventListener('click',()=>{
+    const light=document.documentElement.dataset.theme!=='light';
+    applyTheme(light);
+    try{localStorage.setItem(THEME_KEY,light?'light':'dark');}
+    catch{showToast('Не удалось запомнить тему');}
+  });
   $('appMenuButton').addEventListener('click',()=>showDialog('appMenu'));
   $('appDeleteAll').addEventListener('click',deleteEverything);
   // Запускаем системный file picker непосредственно из нажатия — без промежуточного окна.
@@ -832,8 +887,9 @@ function bindEvents(){
   });
   $('clipboardButton').addEventListener('click',importClipboard);
   const quickText=$('quickText'),quickSave=$('quickTextSave');
+  let savingDraft=false;
   const resizeQuickText=()=>{
-    quickSave.disabled=!quickText.value.trim();
+    quickSave.disabled=savingDraft||!quickText.value.trim();
     quickText.style.height='auto';
     quickText.style.height=Math.min(quickText.scrollHeight,116)+'px';
   };
@@ -846,15 +902,17 @@ function bindEvents(){
   $('quickTextForm').addEventListener('submit',async event=>{
     event.preventDefault();
     const value=quickText.value;
-    if(!value.trim())return;
+    if(savingDraft||!value.trim())return;
+    savingDraft=true;
     quickSave.disabled=true;
     try{
-      if(await saveText(value)){
+      await saveText(value);
+      if(quickText.value===value){
         quickText.value='';
         quickText.blur();
       }
     }catch(error){console.error(error);showToast(getErrorMessage(error));}
-    finally{resizeQuickText();}
+    finally{savingDraft=false;resizeQuickText();}
   });
   resizeQuickText();
   document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>closeDialog(button.dataset.close)));
@@ -871,4 +929,4 @@ async function main(){
   catch(error){console.error(error);$('entries').replaceChildren();const p=document.createElement('p');p.className='empty';p.textContent='Не удалось открыть локальную память приложения. Проверь настройки Safari.';$('entries').append(p);}
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(error=>console.info('Service Worker:',error?.message));
 }
-main();
+document.addEventListener('DOMContentLoaded',main,{once:true});
