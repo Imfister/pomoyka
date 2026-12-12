@@ -13,8 +13,8 @@
   <link rel="manifest" href="./manifest.webmanifest?v=5">
   <link rel="apple-touch-icon" href="./icon-180.png?v=5">
   <link rel="icon" href="./icon-192.png?v=5" type="image/png">
-  <script src="./app.js?v=12"></script>
-  <link rel="stylesheet" href="./style.css?v=12">
+  <script src="./app.js?v=13"></script>
+  <link rel="stylesheet" href="./style.css?v=13">
 </head>
 <body>
   <div class="app-shell">
@@ -43,6 +43,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14.5 3v5h4.5M8.5 12h7M8.5 16h5"/></svg>
         <span>Текст</span>
       </button>
+      <button id="categoryMenuButton" class="category-menu-button" type="button" aria-haspopup="dialog">Ещё категории</button>
     </nav>
     <button id="otherFilesButton" class="other-files hidden" type="button">Другие файлы <span id="otherCount">0</span></button>
 
@@ -107,9 +108,20 @@
     <button type="submit" class="dialog-primary">Сохранить</button>
   </form></dialog>
 
+  <dialog id="categoryMenu" class="sheet" aria-labelledby="categoryMenuTitle"><div class="dialog-inner">
+    <div class="dialog-header"><h3 id="categoryMenuTitle">Категории</h3><button class="close-button" type="button" data-close="categoryMenu" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
+    <button class="sheet-option" data-category="link" type="button">Ссылки</button>
+    <button class="sheet-option" data-category="image" type="button">Фото</button>
+    <button class="sheet-option" data-category="video" type="button">Видео</button>
+    <button class="sheet-option" data-category="text" type="button">Текст</button>
+    <button class="sheet-option" data-category="file" type="button">Другие файлы</button>
+    <button class="sheet-option" data-category="favorites" type="button">Избранное</button>
+  </div></dialog>
+
   <dialog id="itemMenu" class="sheet"><div class="dialog-inner">
     <div class="dialog-header"><div class="item-menu-heading"><h3 id="itemMenuTitle">Запись</h3><p id="itemMenuSize" class="item-menu-size hidden"></p></div><button class="close-button" type="button" data-close="itemMenu" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 18 18M18 6 6 18"/></svg></button></div>
     <button id="menuRename" class="sheet-option" type="button">Переименовать</button>
+    <button id="menuPin" class="sheet-option" type="button">Закрепить</button>
     <button id="menuCopy" class="sheet-option" type="button">Копировать</button>
     <button id="menuShare" class="sheet-option" type="button">Поделиться</button>
     <button id="menuDelete" class="sheet-option danger" type="button">Удалить запись</button>

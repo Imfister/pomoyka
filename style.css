@@ -109,7 +109,7 @@
 .entry.swipe-open .entry-copy{pointer-events:none}
 .entry.selection-mode{touch-action:pan-y}
 .entry.selection-mode .entry-slide{transform:translate3d(0,0,0)!important}
-.entry.selection-mode .entry-options,.entry.selection-mode .entry-copy,.entry.selection-mode .swipe-delete{display:none!important}
+.entry.selection-mode .entry-options,.entry.selection-mode .entry-copy,.entry.selection-mode .swipe-delete,.entry.selection-mode .swipe-favorite{display:none!important}
 .entry.selection-mode .entry-main{padding-left:0}
 .selection-mark{display:grid;place-items:center;flex:0 0 23px;width:23px;height:23px;border:1.5px solid #747478;border-radius:50%;background:transparent;color:transparent;font-size:16px;font-weight:700;line-height:1}
 .entry.is-selected .selection-mark{background:#f4f4f4;border-color:#f4f4f4;color:#151515}
@@ -189,3 +189,17 @@
 [data-theme="light"] .viewer-body a{color:#174f9d}
 [data-theme="light"] .toast{background:#252528;color:#fff}
 [data-theme="light"] .theme-track{background:#e8e8ec;border-color:#777781}
+
+.categories{row-gap:2px}
+.category-menu-button{grid-column:1/-1;justify-self:start;min-height:32px;padding:4px 0;border:0;background:none;color:#bcbcc0;font-size:13px;font-weight:400;text-align:left}
+.category-menu-button:focus-visible{text-decoration:underline}
+.sheet-option[aria-current="true"]{font-weight:650}
+.entry-pin{color:#e2e2e5}
+.entry-pin::after{content:" · ";white-space:pre}
+.swipe-favorite{position:absolute;left:1px;top:50%;transform:translateY(-50%);width:58px;height:58px;display:grid;place-items:center;padding:0;border:0;border-radius:14px;background:#f4c744;color:#241800}
+.swipe-favorite svg{width:24px;height:24px;pointer-events:none}
+.swipe-favorite[aria-pressed="true"] svg{fill:currentColor}
+.swipe-favorite:active{background:#dfad25}
+.entry:not([data-swipe="1"]) .swipe-favorite,.entry:not([data-swipe="-1"]) .swipe-delete{pointer-events:none}
+.entry[data-deleting="1"] .swipe-favorite{visibility:hidden}
+[data-theme="light"] :is(.category-menu-button,.entry-pin){color:#55555e}

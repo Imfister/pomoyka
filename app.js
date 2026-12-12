@@ -6,6 +6,7 @@ const DB_VERSION = 2;
 const ENTRY_STORE = 'entries';
 const BLOB_STORE = 'blobs';
 const LABELS = {link:'Ссылка', image:'Фото', video:'Видео', text:'Текст', file:'Файл'};
+const CATEGORY_TITLES = {link:'Ссылки',image:'Фото',video:'Видео',text:'Текст',file:'Другие файлы',favorites:'Избранное'};
 const ICONS = {
   link: '<path d="M10 13.5l4-4M8.5 16.25H7a4.5 4.5 0 0 1 0-9h3M15.5 7.75H17a4.5 4.5 0 0 1 0 9h-3"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.6" r="1.7"/><path d="M4 17l5.1-5 4.2 3.8 2.2-2.1 4.5 4.7"/>',
@@ -116,11 +117,42 @@ function saveRecord(entry,blob) {
     if (blob) tx.objectStore(BLOB_STORE).put({id:entry.id,blob});
   });
 }
-function renameRecord(id,title) {
+function updateRecord(id,change) {
   return txRun([ENTRY_STORE],'readwrite',tx=>{
     const store=tx.objectStore(ENTRY_STORE);
     const request=store.get(id);
-    request.onsuccess=()=>{if(request.result){request.result.title=title;store.put(request.result);}};
+    request.onsuccess=()=>{
+      if(request.result)change(request.result,store);
+    };
+  });
+}
+function renameRecord(id,title) {
+  return updateRecord(id,(entry,store)=>{
+    entry.title=title;
+    store.put(entry);
+  });
+}
+function setPinned(id,pinned) {
+  return updateRecord(id,(entry,store)=>{
+    if(Boolean(entry.pinOrder)===pinned)return;
+    if(!pinned){
+      delete entry.pinOrder;
+      store.put(entry);
+      return;
+    }
+    // Считаем порядок внутри той же транзакции, чтобы вкладки не заняли одно место.
+    let lastOrder=0;
+    const request=store.openCursor();
+    request.onsuccess=()=>{
+      const cursor=request.result;
+      if(cursor){
+        lastOrder=Math.max(lastOrder,cursor.value.pinOrder||0);
+        cursor.continue();
+        return;
+      }
+      entry.pinOrder=lastOrder+1;
+      store.put(entry);
+    };
   });
 }
 function deleteRecords(ids) {
@@ -167,7 +199,10 @@ function closeDialog(id) {const dialog=$(id);if(dialog.open) dialog.close();}
 function showDialog(id) {const dialog=$(id);if(!dialog.open)dialog.showModal();}
 
 async function refresh() {
-  state.entries=(await readAll()).sort((a,b)=>b.created-a.created||String(b.id).localeCompare(String(a.id)));
+  state.entries=(await readAll()).sort((a,b)=>{
+    if(a.pinOrder||b.pinOrder)return (a.pinOrder||Infinity)-(b.pinOrder||Infinity);
+    return b.created-a.created||String(b.id).localeCompare(String(a.id));
+  });
   render();
 }
 function render() {
@@ -177,16 +212,18 @@ function render() {
   const serial=++renderCounter;
   const term=$('searchInput').value.trim().toLocaleLowerCase('ru-RU');
   const mode=state.mode;
-  const inCategory=!['home','all'].includes(mode);
-  let list=state.entries.filter(record=>(!inCategory||record.type===mode));
+  const inCategory=Boolean(CATEGORY_TITLES[mode]);
+  let list=state.entries;
+  if(mode==='favorites')list=list.filter(record=>record.favorite);
+  else if(inCategory)list=list.filter(record=>record.type===mode);
   if(term)list=list.filter(record=>[recordName(record),record.originalName,recordText(record)].some(value=>String(value||'').toLocaleLowerCase('ru-RU').includes(term)));
   const limit=mode==='home'&&!term&&!state.selecting?4:Infinity;
   const visible=list.slice(0,limit);
-  $('listTitle').textContent=mode==='home'?(term?'Результаты поиска':'Последние добавления'):mode==='all'?'Все добавления':mode==='file'?'Другие файлы':({link:'Ссылки',image:'Фото',video:'Видео',text:'Текст'})[mode];
-  $('searchInput').placeholder=({link:'Поиск по ссылкам',image:'Поиск по фото',video:'Поиск по видео',home:'Поиск по помойке',all:'Поиск по помойке'})[mode] || 'Поиск по записям';
+  $('listTitle').textContent=mode==='home'?(term?'Результаты поиска':'Последние добавления'):mode==='all'?'Все добавления':CATEGORY_TITLES[mode];
+  $('searchInput').placeholder=({link:'Поиск по ссылкам',image:'Поиск по фото',video:'Поиск по видео',favorites:'Поиск по избранному',home:'Поиск по помойке',all:'Поиск по помойке'})[mode] || 'Поиск по записям';
   $('searchInput').setAttribute('aria-label',$('searchInput').placeholder);
   $('backButton').classList.toggle('hidden',mode==='home');
-  $('clearCategoryButton').classList.toggle('hidden',!inCategory);
+  $('clearCategoryButton').classList.toggle('hidden',!inCategory||mode==='favorites');
   $('moreButton').classList.toggle('hidden',state.selecting||!(mode==='home'&&!term&&list.length>4));
   $('moreButton').textContent=`Ещё (${list.length-4})`;
   const extra=state.entries.filter(e=>e.type==='file').length;
@@ -194,6 +231,10 @@ function render() {
   $('otherCount').textContent=extra;
   updateSelectionUI();
   document.querySelectorAll('.category').forEach(btn=>btn.classList.toggle('active',btn.dataset.category===mode));
+  document.querySelectorAll('#categoryMenu [data-category]').forEach(button=>{
+    if(button.dataset.category===mode)button.setAttribute('aria-current','true');
+    else button.removeAttribute('aria-current');
+  });
 
   const container=$('entries');container.replaceChildren();
   if(!visible.length){const p=document.createElement('p');p.className='empty';if(term||inCategory){p.textContent=term?'Ничего не найдено.':'Здесь пока пусто.';}else{p.append(document.createTextNode('Помойка пустая.'),document.createElement('br'),document.createTextNode('Добавьте что-нибудь.'));}container.append(p);return;}
@@ -206,12 +247,24 @@ function render() {
     swipeDelete.setAttribute('aria-label','Удалить: '+recordName(entry));swipeDelete.title='Удалить запись';
     swipeDelete.innerHTML='<img src="./trash-swipe.png" alt="" aria-hidden="true">';
     swipeDelete.addEventListener('click',()=>deleteSwipedEntry(entry.id,row));
+    const swipeFavorite=document.createElement('button');swipeFavorite.type='button';swipeFavorite.className='swipe-favorite';
+    const favoriteAction=entry.favorite?'Убрать из избранного':'В избранное';
+    swipeFavorite.title=favoriteAction;
+    swipeFavorite.setAttribute('aria-label',favoriteAction+': '+recordName(entry));
+    swipeFavorite.setAttribute('aria-pressed',String(Boolean(entry.favorite)));
+    swipeFavorite.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.8 5.9 6.5.8-4.8 4.5 1.3 6.4-5.8-3.2-5.8 3.2 1.3-6.4-4.8-4.5 6.5-.8Z"/></svg>';
+    swipeFavorite.addEventListener('click',()=>setFavoriteFromSwipe(entry,row));
+    for(const action of [swipeDelete,swipeFavorite]){
+      action.tabIndex=-1;
+      action.setAttribute('aria-hidden','true');
+    }
     const main=document.createElement('button');main.type='button';main.className='entry-main';main.setAttribute('aria-label','Открыть: '+recordName(entry));if(state.selecting)main.setAttribute('aria-pressed',String(selectedIds.has(entry.id)));
     main.addEventListener('click',()=>{
       if(state.selecting){toggleSelected(entry.id);return;}
-      if(row.classList.contains('swipe-open')){closeSwipeRow(row);return;}
+      if(row.classList.contains('swipe-open')){setSwipeRow(row);return;}
       openViewer(entry.id);
     });
+    if(!state.selecting)main.setAttribute('aria-keyshortcuts','ArrowRight ArrowLeft');
     const thumb=document.createElement('div');thumb.className='entry-thumb';
     if(entry.type==='image'&&entry.thumbnail instanceof Blob){
       const img=document.createElement('img');img.loading='lazy';const url=URL.createObjectURL(entry.thumbnail);thumbUrls.push(url);img.src=url;img.alt='';thumb.append(img);
@@ -225,6 +278,13 @@ function render() {
     const info=document.createElement('div');info.className='entry-info';
     const name=document.createElement('div');name.className='entry-name';name.textContent=recordName(entry);
     const meta=document.createElement('div');meta.className='entry-meta';meta.textContent=`${LABELS[entry.type]||'Файл'} · ${timeLabel(entry.created)}`;
+    if(entry.pinOrder){
+      const pin=document.createElement('span');
+      pin.className='entry-pin';
+      pin.title='Закреплено';
+      pin.textContent='Закреплено';
+      meta.prepend(pin);
+    }
     info.append(name,meta);
     if(state.selecting){const marker=document.createElement('span');marker.className='selection-mark';marker.setAttribute('aria-hidden','true');main.append(marker);}
     main.append(thumb,info);
@@ -238,38 +298,64 @@ function render() {
       slide.append(copy);
     }
     slide.append(options);
-    row.append(swipeDelete,slide);
-    if(!state.selecting)bindEntrySwipe(row,slide,entry.id);
+    row.append(swipeFavorite,swipeDelete,slide);
+    if(!state.selecting)bindEntrySwipe(row);
     container.append(row);
   }
 }
-// iPhone: свайп только открывает/закрывает мусорку; удаление — нажатием по ней.
+// Свайп только открывает кнопку. Запись меняется после нажатия.
 const SWIPE_ACTION_WIDTH=62;
-function closeSwipeRow(row,animate=true){
-  if(!row)return;
+function paintSwipe(row,offset,animate){
   const slide=row.querySelector('.entry-slide');
-  if(!slide)return;
   slide.style.transition=animate?'transform .20s ease':'none';
-  slide.style.transform='translate3d(0,0,0)';
-  const options=row.querySelector('.entry-options');
-  if(options){options.style.transition=animate?'opacity .20s ease':'none';options.style.opacity='1';}
-  const copy=row.querySelector('.entry-copy');
-  if(copy){copy.style.transition=animate?'opacity .20s ease':'none';copy.style.opacity='1';}
-  row.classList.remove('swipe-open');
-  if(openSwipeRow===row)openSwipeRow=null;
+  slide.style.transform='translate3d('+offset+'px,0,0)';
+  for(const action of slide.querySelectorAll('.entry-options,.entry-copy')){
+    action.style.transition=animate?'opacity .20s ease':'none';
+    action.style.opacity=String(1-Math.abs(offset)/SWIPE_ACTION_WIDTH);
+  }
 }
-function revealSwipeRow(row){
-  if(openSwipeRow && openSwipeRow!==row)closeSwipeRow(openSwipeRow);
-  const slide=row.querySelector('.entry-slide');
-  slide.style.transition='transform .20s ease';
-  slide.style.transform=`translate3d(-${SWIPE_ACTION_WIDTH}px,0,0)`;
-  const options=row.querySelector('.entry-options');
-  if(options){options.style.transition='opacity .20s ease';options.style.opacity='0';}
-  const copy=row.querySelector('.entry-copy');
-  if(copy){copy.style.transition='opacity .20s ease';copy.style.opacity='0';}
-  row.classList.add('swipe-open');
-  openSwipeRow=row;
+
+function setSwipeRow(row,direction=0){
+  if(direction&&openSwipeRow&&openSwipeRow!==row)setSwipeRow(openSwipeRow);
+  const previous=row.querySelector('.swipe-favorite:focus,.swipe-delete:focus');
+  if(previous&&!direction)row.querySelector('.entry-main').focus({preventScroll:true});
+  paintSwipe(row,direction*SWIPE_ACTION_WIDTH,true);
+  row.classList.toggle('swipe-open',Boolean(direction));
+  row.dataset.swipe=String(direction);
+  for(const [selector,side] of [['.swipe-favorite',1],['.swipe-delete',-1]]){
+    const action=row.querySelector(selector);
+    const revealed=direction===side;
+    action.tabIndex=revealed?0:-1;
+    action.setAttribute('aria-hidden',String(!revealed));
+  }
+  if(direction)openSwipeRow=row;
+  else if(openSwipeRow===row)openSwipeRow=null;
 }
+
+async function setFavoriteFromSwipe(entry,row){
+  if(row.dataset.updating==='1')return;
+  row.dataset.updating='1';
+  const favorite=!entry.favorite;
+  try{
+    await updateRecord(entry.id,(current,store)=>{
+      if(favorite)current.favorite=true;
+      else delete current.favorite;
+      store.put(current);
+    });
+    setSwipeRow(row);
+    const restoreFocus=row.contains(document.activeElement);
+    await refresh();
+    if(restoreFocus){
+      const replacement=Array.from($('entries').children).find(item=>item.dataset.entryId===String(entry.id));
+      (replacement?.querySelector('.entry-main')||$('searchInput')).focus({preventScroll:true});
+    }
+    showToast(favorite?'Добавлено в избранное':'Убрано из избранного');
+  }catch(error){
+    row.dataset.updating='0';
+    showToast('Не удалось изменить избранное');
+  }
+}
+
 async function deleteSwipedEntry(id,row){
   if(row.dataset.deleting==='1')return;
   if(!state.entries.some(entry=>entry.id===id))return;
@@ -284,66 +370,68 @@ async function deleteSwipedEntry(id,row){
     showToast('Запись удалена');
   }catch(error){
     row.dataset.deleting='0';
-    closeSwipeRow(row);
+    setSwipeRow(row);
     showToast('Не удалось удалить запись');
   }
 }
-function bindEntrySwipe(row,slide,id){
+function bindEntrySwipe(row){
   let gesture=null;
   let suppressClickUntil=0;
   row.addEventListener('click',event=>{
-    // iOS может послать click вслед за свайпом: не открываем запись случайно.
+    // iOS может послать click вслед за свайпом.
     if(Date.now()<suppressClickUntil && event.target.closest('.entry-slide')){
       event.preventDefault();event.stopImmediatePropagation();
     }
   },true);
+  row.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&row.classList.contains('swipe-open')){
+      event.preventDefault();
+      event.stopPropagation();
+      setSwipeRow(row);
+    }else if(event.target.matches('.entry-main')&&['ArrowRight','ArrowLeft'].includes(event.key)){
+      event.preventDefault();
+      const direction=event.key==='ArrowRight'?1:-1;
+      setSwipeRow(row,direction);
+      row.querySelector(direction===1?'.swipe-favorite':'.swipe-delete').focus();
+    }
+  });
   row.addEventListener('touchstart',event=>{
-    if(event.touches.length!==1 || event.target.closest('.swipe-delete'))return;
+    if(event.touches.length!==1||event.target.closest('.swipe-favorite,.swipe-delete'))return;
     const finger=event.touches[0];
-    if(openSwipeRow && openSwipeRow!==row)closeSwipeRow(openSwipeRow);
+    if(openSwipeRow&&openSwipeRow!==row)setSwipeRow(openSwipeRow);
     gesture={x:finger.clientX,y:finger.clientY,lastX:finger.clientX,
-      axis:null,startOpen:row.classList.contains('swipe-open'),
-      base:row.classList.contains('swipe-open')?-SWIPE_ACTION_WIDTH:0};
+      axis:null,direction:Number(row.dataset.swipe)||0};
   },{passive:true});
   row.addEventListener('touchmove',event=>{
-    if(!gesture || event.touches.length!==1 || row.dataset.deleting==='1')return;
+    if(!gesture||event.touches.length!==1||row.dataset.deleting==='1'||row.dataset.updating==='1')return;
     const finger=event.touches[0];
     const dx=finger.clientX-gesture.x,dy=finger.clientY-gesture.y;
     gesture.lastX=finger.clientX;
     if(!gesture.axis){
-      if(Math.abs(dx)<9 && Math.abs(dy)<9)return;
+      if(Math.abs(dx)<9&&Math.abs(dy)<9)return;
       gesture.axis=Math.abs(dx)>Math.abs(dy)*1.2?'horizontal':'vertical';
     }
     if(gesture.axis!=='horizontal')return;
     event.preventDefault();
     suppressClickUntil=Date.now()+450;
-    slide.style.transition='none';
-    const position=Math.max(-SWIPE_ACTION_WIDTH,Math.min(0,gesture.base+dx));
-    slide.style.transform=`translate3d(${position}px,0,0)`;
-    const options=row.querySelector('.entry-options');
-    if(options){options.style.transition='none';options.style.opacity=String(1-Math.min(1,Math.abs(position)/SWIPE_ACTION_WIDTH));}
-    const copy=row.querySelector('.entry-copy');
-    if(copy){copy.style.transition='none';copy.style.opacity=String(1-Math.min(1,Math.abs(position)/SWIPE_ACTION_WIDTH));}
+    const direction=gesture.direction;
+    const base=direction*SWIPE_ACTION_WIDTH;
+    const min=direction===1?0:-SWIPE_ACTION_WIDTH;
+    const max=direction===-1?0:SWIPE_ACTION_WIDTH;
+    paintSwipe(row,Math.max(min,Math.min(max,base+dx)),false);
   },{passive:false});
   row.addEventListener('touchend',event=>{
     if(!gesture)return;
     const g=gesture;gesture=null;
     if(g.axis!=='horizontal')return;
-    const dx=(event.changedTouches[0]?.clientX ?? g.lastX)-g.x;
-    // Даже свайп через всю ширину экрана ничего не удаляет сам по себе.
-    if(dx>20){
-      closeSwipeRow(row);
-    }else if(dx<-28 || (g.startOpen && dx<=20)){
-      revealSwipeRow(row);
-    }else{
-      closeSwipeRow(row);
-    }
+    const dx=(event.changedTouches[0]?.clientX??g.lastX)-g.x;
+    if(g.direction)setSwipeRow(row,dx*g.direction<-20?0:g.direction);
+    else setSwipeRow(row,Math.abs(dx)>28?Math.sign(dx):0);
   },{passive:true});
   row.addEventListener('touchcancel',()=>{
     if(!gesture)return;
-    gesture=null;
-    if(row.classList.contains('swipe-open'))revealSwipeRow(row);
-    else closeSwipeRow(row);
+    const {direction}=gesture;gesture=null;
+    setSwipeRow(row,direction);
   },{passive:true});
 }
 
@@ -469,6 +557,7 @@ function openItemMenu(id) {
   const entry=state.entries.find(r=>r.id===id);if(!entry)return;
   state.currentId=id;
   $('itemMenuTitle').textContent=recordName(entry);
+  $('menuPin').textContent=entry.pinOrder?'Открепить':'Закрепить';
   const sizeLabel=$('itemMenuSize');
   const hasAttachment=Boolean(entry.originalName)||Number(entry.size)>0;
   sizeLabel.textContent=hasAttachment?formatBytes(Number(entry.size)):'';
@@ -692,7 +781,8 @@ async function prepareBulkShare(){
 async function deleteSelected(){
   if(!state.selecting||!selectedIds.size)return;
   const ids=[...selectedIds];
-  if(!confirm(`Удалить выбранные записи (${ids.length})?\nДействие отменить нельзя.`))return;
+  const originNotice=state.mode==='favorites'?'\nОни также исчезнут из исходных категорий.':'';
+  if(!confirm(`Удалить выбранные записи (${ids.length})?${originNotice}\nДействие отменить нельзя.`))return;
   try{
     await deleteRecords(ids);
     state.selecting=false;selectedIds.clear();bulkShareSerial++;bulkSharePayload=null;
@@ -703,13 +793,15 @@ async function deleteSelected(){
 
 async function deleteOne(id){
   const record=state.entries.find(r=>r.id===id);if(!record)return;
-  if(!confirm(`Удалить «${recordName(record)}»?`))return;
+  const originNotice=state.mode==='favorites'?'\nЗапись также исчезнет из исходной категории.':'';
+  if(!confirm(`Удалить «${recordName(record)}»?${originNotice}`))return;
   try{await deleteRecords([id]);await refresh();showToast('Запись удалена');}catch{showToast('Ошибка удаления');}
 }
 async function deleteCategory(){
+  if(state.mode==='favorites')return;
   const type=state.mode,records=state.entries.filter(r=>r.type===type);
   if(!records.length){showToast('Категория пуста');return;}
-  const label=type==='file'?'«Другие файлы»':`«${({link:'Ссылки',image:'Фото',video:'Видео',text:'Текст'})[type]}»`;
+  const label=`«${CATEGORY_TITLES[type]}»`;
   if(!confirm(`Удалить все записи из категории ${label} (${records.length})?\nДействие отменить нельзя.`))return;
   try{await deleteRecords(records.map(r=>r.id));await refresh();showToast('Категория очищена');}catch{showToast('Ошибка удаления');}
 }
@@ -845,6 +937,11 @@ async function importClipboard(){
 }
 function bindEvents(){
   document.querySelectorAll('.category').forEach(button=>button.addEventListener('click',()=>setMode(state.mode===button.dataset.category?'home':button.dataset.category)));
+  $('categoryMenuButton').addEventListener('click',()=>showDialog('categoryMenu'));
+  $('categoryMenu').querySelectorAll('[data-category]').forEach(button=>button.addEventListener('click',()=>{
+    closeDialog('categoryMenu');
+    setMode(button.dataset.category);
+  }));
   $('otherFilesButton').addEventListener('click',()=>setMode('file'));
   $('backButton').addEventListener('click',()=>setMode('home'));
   $('moreButton').addEventListener('click',()=>setMode('all'));
@@ -878,6 +975,17 @@ function bindEvents(){
     try{await renameRecord(state.renameId,title);closeDialog('renameDialog');await refresh();showToast('Название изменено');}catch{showToast('Ошибка переименования');}
   });
   $('menuRename').addEventListener('click',()=>{const id=state.currentId;closeDialog('itemMenu');startRename(id)});
+  $('menuPin').addEventListener('click',async ()=>{
+    const entry=state.entries.find(record=>record.id===state.currentId);
+    closeDialog('itemMenu');
+    if(!entry)return;
+    const pinned=!entry.pinOrder;
+    try{
+      await setPinned(entry.id,pinned);
+      await refresh();
+      showToast(pinned?'Запись закреплена':'Запись откреплена');
+    }catch(error){showToast('Не удалось изменить закрепление');}
+  });
   $('menuDelete').addEventListener('click',()=>{const id=state.currentId;closeDialog('itemMenu');deleteOne(id)});
   $('menuShare').addEventListener('click',()=>{const payload=menuSharePayload;closeDialog('itemMenu');shareFromTap(payload);});
   $('menuCopy').addEventListener('click',()=>{
